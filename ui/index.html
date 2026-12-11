@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuantSphere</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230B131E'/%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='none' stroke='%2310B981' stroke-width='3'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='800' font-size='26' fill='%23F8FAFC'%3EQ%3Ctspan fill='%2310B981'%3ES%3C/tspan%3E%3C/text%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body class="flex flex-col h-screen select-none">
+
+  <div id="global-tooltip"></div>
+
+  <!-- 1. UNIFIED DARK TOP NAVIGATION & WINDOW DRAG BAR -->
+  <header ondblclick="winToggleMax()" class="app-drag-bar h-14 px-5 border-b border-white/[0.08] bg-[#0B0F17] flex items-center justify-between gap-4 z-40 shrink-0 relative">
+    <div class="flex items-center gap-3 min-w-0">
+      <button onclick="toggleSidebarDrawer()" title="Sidebar"
+              class="lg:hidden p-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-slate-300 cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+
+      <!-- BESPOKE QUANTSPHERE (QS) BRAND LOGO -->
+      <div onclick="showHomeView()" class="no-drag flex items-center gap-2.5 cursor-pointer group">
+        <svg class="w-9 h-9 shrink-0 transition-transform duration-200 group-hover:scale-105" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="qsGradBg" x1="0" y1="0" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#112233"/>
+              <stop offset="100%" stop-color="#09111A"/>
+            </linearGradient>
+            <linearGradient id="qsGradStroke" x1="0" y1="0" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#10B981"/>
+              <stop offset="55%" stop-color="#38BDF8"/>
+              <stop offset="100%" stop-color="#10B981" stop-opacity="0.35"/>
+            </linearGradient>
+          </defs>
+          <rect x="1.5" y="1.5" width="41" height="41" rx="11.5" fill="url(#qsGradBg)" stroke="url(#qsGradStroke)" stroke-width="1.6"/>
+          <path d="M7 29L13 24L18 26L25 17L31 20L37 13" stroke="#10B981" stroke-opacity="0.24" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="22" y="27.5" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="16.5" letter-spacing="-0.6" fill="#F8FAFC">Q<tspan fill="#10B981">S</tspan></text>
+        </svg>
+        <div class="leading-tight truncate">
+          <div class="font-bold text-[15px] text-white group-hover:text-[#10B981] transition tracking-tight">
+            Quant<span class="text-[#10B981]">Sphere</span>
+          </div>
+          <div class="text-[9.5px] font-medium text-[#64748B] tracking-wider uppercase">Institutional</div>
+        </div>
+      </div>
+
+      <nav class="hidden md:flex items-center gap-1 ml-3 pl-3 border-l border-white/10 text-xs">
+        <button id="btn-nav-home" onclick="showHomeView()" class="px-3 py-1.5 rounded-lg bg-white/[0.08] text-white font-medium hover:bg-white/[0.12] cursor-pointer transition">
+          <span id="lbl-nav-home">Overview</span>
+        </button>
+        <div class="relative no-drag">
+          <button id="btn-nav-menu" onclick="toggleModulesMenu()" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/[0.06] font-medium cursor-pointer transition flex items-center gap-1.5">
+            <span id="lbl-nav-modules">Analytical Desks</span>
+            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+            </svg>
+          </button>
+          <div id="menu-popover" class="hidden absolute left-0 mt-2 w-[620px] bg-[#111622] border border-white/15 rounded-2xl shadow-2xl p-3 z-50">
+            <div id="menu-popover-grid" class="grid grid-cols-2 gap-1.5"></div>
+          </div>
+        </div>
+      </nav>
+    </div>
+
+    <!-- Command Search Input -->
+    <div class="flex-1 max-w-md mx-2">
+      <div class="relative no-drag">
+        <div class="flex items-center bg-[#07090E] border border-white/10 focus-within:border-[#38BDF8] rounded-xl px-3 py-1.5 transition">
+          <svg class="w-3.5 h-3.5 text-slate-500 mr-2 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/>
+          </svg>
+          <input id="ticker-search-input" type="text" autocomplete="off"
+                 placeholder="Search company or symbol (Apple, SAP.DE, NVDA)..."
+                 class="bg-transparent text-xs text-white placeholder-slate-500 focus:outline-none w-full" />
+          <span class="hidden sm:inline text-[10px] text-slate-500 bg-white/[0.04] px-1.5 py-0.5 rounded border border-white/10 ml-1">Ctrl+K</span>
+        </div>
+        <div id="autocomplete-dropdown" class="hidden absolute left-0 right-0 mt-1.5 bg-[#111622] border border-white/15 rounded-2xl shadow-2xl overflow-hidden z-50"></div>
+      </div>
+    </div>
+
+    <!-- Right Controls & Integrated Dark Window Controls -->
+    <div class="flex items-center gap-2 shrink-0">
+      <div class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#07090E] border border-white/10 text-xs">
+        <span id="hdr-sym" class="num-tabular font-semibold text-[#10B981]">AAPL</span>
+        <span id="hdr-price" class="num-tabular text-white">--</span>
+        <span id="hdr-chg" class="num-tabular text-[#10B981]">--</span>
+      </div>
+
+      <div class="no-drag flex items-center bg-[#07090E] border border-white/10 rounded-xl p-0.5 text-[11px]">
+        <button id="lang-btn-en" onclick="setLanguage('en')" class="px-2.5 py-1 rounded-lg bg-[#10B981] text-slate-950 font-semibold cursor-pointer transition">EN</button>
+        <button id="lang-btn-de" onclick="setLanguage('de')" class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white font-medium cursor-pointer transition">DE</button>
+      </div>
+
+      <button onclick="toggleHelpDrawer()"
+              class="px-3 py-1.5 rounded-xl bg-[#111622] hover:bg-white/[0.07] border border-white/10 text-xs text-slate-200 font-medium cursor-pointer transition flex items-center gap-1.5">
+        <span class="text-[#F59E0B] font-bold">?</span>
+        <span id="lbl-glossary-btn" class="hidden md:inline">Glossary</span>
+      </button>
+
+      <!-- Clean Integrated Dark Desktop Window Controls -->
+      <div class="no-drag flex items-center gap-1 pl-2 ml-1 border-l border-white/10">
+        <button onclick="winMinimize()" title="Minimize"
+                class="w-7 h-7 rounded-lg hover:bg-white/[0.08] text-slate-400 hover:text-white flex items-center justify-center cursor-pointer transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14"/>
+          </svg>
+        </button>
+        <button onclick="winToggleMax()" title="Maximize / Restore"
+                class="w-7 h-7 rounded-lg hover:bg-white/[0.08] text-slate-400 hover:text-white flex items-center justify-center cursor-pointer transition">
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <rect x="4" y="4" width="16" height="16" rx="2" stroke-width="2"/>
+          </svg>
+        </button>
+        <button onclick="winClose()" title="Close"
+                class="w-7 h-7 rounded-lg hover:bg-[#F43F5E]/20 text-slate-400 hover:text-[#F43F5E] flex items-center justify-center cursor-pointer transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2. REFINED, CALM GLOBAL MARKET PULSE STRIP -->
+  <div class="h-10 bg-[#080B12] border-b border-white/[0.06] px-5 flex items-center gap-3 overflow-x-auto whitespace-nowrap shrink-0">
+    <span class="text-[11px] font-semibold text-[#94A3B8] flex items-center gap-1.5 shrink-0 mr-1">
+      <span class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
+      Markets
+    </span>
+    <div id="macro-tape-strip" class="flex items-center gap-2">
+      <span class="text-xs text-slate-500">Synchronizing global benchmarks...</span>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- VIEW A: SERENE, UNCLUTTERED WELCOME & EXECUTIVE OVERVIEW                  -->
+  <!-- ========================================================================= -->
+  <div id="view-home" class="flex-1 overflow-y-auto hero-canvas">
+    <div class="max-w-6xl mx-auto px-6 sm:px-8 py-10 space-y-11">
+
+      <!-- Clean Hero Section with QS Centerpiece Emblem -->
+      <div class="max-w-2xl mx-auto text-center space-y-4">
+        <div class="flex justify-center">
+          <svg class="w-14 h-14 drop-shadow-[0_10px_25px_rgba(16,185,129,0.22)]" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="heroQsBg" x1="0" y1="0" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#132638"/>
+                <stop offset="100%" stop-color="#09111B"/>
+              </linearGradient>
+              <linearGradient id="heroQsRing" x1="0" y1="0" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#10B981"/>
+                <stop offset="50%" stop-color="#38BDF8"/>
+                <stop offset="100%" stop-color="#10B981"/>
+              </linearGradient>
+            </defs>
+            <rect x="2" y="2" width="52" height="52" rx="15" fill="url(#heroQsBg)" stroke="url(#heroQsRing)" stroke-width="1.8"/>
+            <path d="M10 37L18 31L24 33L33 21L40 25L47 16" stroke="#10B981" stroke-opacity="0.28" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="28" y="34.5" text-anchor="middle" font-family="Inter, sans-serif" font-weight="800" font-size="21" letter-spacing="-0.8" fill="#F8FAFC">Q<tspan fill="#10B981">S</tspan></text>
+          </svg>
+        </div>
+
+        <div id="home-badge" class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#10B981]/10 border border-[#10B981]/25 text-xs font-medium text-[#10B981]">
+          QuantSphere · Institutional Equity &amp; Risk Intelligence
+        </div>
+        <h1 id="home-title" class="text-3xl sm:text-4xl font-bold text-white tracking-tight leading-tight">
+          Precision Valuation, Order Flow &amp; Quantitative Risk
+        </h1>
+        <p id="home-subtitle" class="text-sm text-[#94A3B8] leading-relaxed">
+          Search any global public company by name or ticker, or select a curated equity below to inspect fundamentals, credit risk, tail simulations, and live market positioning.
+        </p>
+
+        <!-- Sleek Command Search Bar -->
+        <div class="pt-2 flex flex-col sm:flex-row items-center gap-2.5 max-w-xl mx-auto">
+          <input id="home-search-input" type="text" value="AAPL"
+                 placeholder="Search company name, country, or ticker (e.g., Apple, SAP SE, Siemens, NVDA)..."
+                 class="w-full flex-1 bg-[#111622] border border-white/15 focus:border-[#10B981] rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none shadow-lg" />
+          <button id="home-launch-btn" onclick="launchFromHomeInput()"
+                  class="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#10B981] hover:brightness-110 text-slate-950 font-semibold text-sm cursor-pointer transition shrink-0 shadow-lg">
+            Analyze Equity
+          </button>
+        </div>
+      </div>
+
+      <!-- Featured Global Coverage -->
+      <div class="space-y-3.5">
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <h2 id="home-coverage-title" class="text-base font-semibold text-white">Featured Global Coverage</h2>
+            <p id="home-coverage-sub" class="text-xs text-[#64748B]">Click any company to open its full corporate dossier and quantitative terminal</p>
+          </div>
+        </div>
+        <div id="home-watchlist-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="surface-card p-5 text-xs text-[#94A3B8]">Loading live US &amp; European coverage...</div>
+        </div>
+      </div>
+
+      <!-- Categorized Analytical Workspaces -->
+      <div class="space-y-4 pb-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 id="home-directory-title" class="text-base font-semibold text-white">Analytical Workspaces</h2>
+            <p id="home-directory-sub" class="text-xs text-[#64748B]">Filter by discipline or open any specialized desk directly</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="pill-all" onclick="filterModuleGroup('all')" class="cat-pill active-pill">All Desks (12)</button>
+            <button id="pill-val" onclick="filterModuleGroup('val')" class="cat-pill">Valuation &amp; Credit</button>
+            <button id="pill-risk" onclick="filterModuleGroup('risk')" class="cat-pill">Risk &amp; Derivatives</button>
+            <button id="pill-quant" onclick="filterModuleGroup('quant')" class="cat-pill">Portfolio &amp; Quant AI</button>
+            <button id="pill-flow" onclick="filterModuleGroup('flow')" class="cat-pill">Order Flow &amp; Macro</button>
+          </div>
+        </div>
+        <div id="home-modules-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- VIEW B: FOCUSED ANALYTICAL WORKSPACE WITH CORPORATE DOSSIER HEADER        -->
+  <!-- ========================================================================= -->
+  <div id="view-workspace" class="hidden flex-1 flex overflow-hidden relative">
+
+    <div id="drawer-backdrop" onclick="toggleSidebarDrawer()" class="hidden fixed inset-0 bg-black/70 z-40 lg:hidden"></div>
+
+    <!-- Clean Left Navigation Sidebar -->
+    <aside id="sidebar-rail" class="w-60 bg-[#0B0F17] border-r border-white/[0.08] p-3 flex flex-col justify-between shrink-0 overflow-y-auto">
+      <div class="space-y-3">
+        <button id="btn-back-home" onclick="showHomeView()"
+                class="w-full py-2 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-medium text-slate-200 text-left cursor-pointer transition">
+          ← Back to Overview
+        </button>
+
+        <div>
+          <div id="cat-1" class="px-2.5 mb-1 text-[11px] font-semibold text-[#64748B]">Fundamental &amp; Credit</div>
+          <div class="space-y-0.5">
+            <div class="nav-item active" data-tab="tab-fundamental" onclick="switchTab('tab-fundamental')"><span id="nav-01">Forensic &amp; DCF</span><span class="nav-num num-tabular text-[11px]">01</span></div>
+            <div class="nav-item" data-tab="tab-credit" onclick="switchTab('tab-credit')"><span id="nav-02">Merton Credit Risk</span><span class="nav-num num-tabular text-[11px]">02</span></div>
+          </div>
+        </div>
+
+        <div>
+          <div id="cat-2" class="px-2.5 mb-1 text-[11px] font-semibold text-[#64748B]">Stochastic &amp; Derivatives</div>
+          <div class="space-y-0.5">
+            <div class="nav-item" data-tab="tab-stochastic" onclick="switchTab('tab-stochastic')"><span id="nav-03">Jump-Diffusion &amp; VaR</span><span class="nav-num num-tabular text-[11px]">03</span></div>
+            <div class="nav-item" data-tab="tab-derivatives" onclick="switchTab('tab-derivatives')"><span id="nav-04">3D Vol Surface &amp; Exotics</span><span class="nav-num num-tabular text-[11px]">04</span></div>
+          </div>
+        </div>
+
+        <div>
+          <div id="cat-3" class="px-2.5 mb-1 text-[11px] font-semibold text-[#64748B]">Portfolio &amp; Algo</div>
+          <div class="space-y-0.5">
+            <div class="nav-item" data-tab="tab-portfolio" onclick="switchTab('tab-portfolio')"><span id="nav-05">Portfolio &amp; CAPM</span><span class="nav-num num-tabular text-[11px]">05</span></div>
+            <div class="nav-item" data-tab="tab-backtest" onclick="switchTab('tab-backtest')"><span id="nav-06">Algo Backtest &amp; ML</span><span class="nav-num num-tabular text-[11px]">06</span></div>
+          </div>
+        </div>
+
+        <div>
+          <div id="cat-4" class="px-2.5 mb-1 text-[11px] font-semibold text-[#64748B]">AI &amp; Screener</div>
+          <div class="space-y-0.5">
+            <div class="nav-item" data-tab="tab-screener" onclick="switchTab('tab-screener')"><span id="nav-07">Global Screener (500+)</span><span class="nav-num num-tabular text-[11px]">07</span></div>
+            <div class="nav-item" data-tab="tab-quantum" onclick="switchTab('tab-quantum')"><span id="nav-08">Quantum QUBO &amp; Network</span><span class="nav-num num-tabular text-[11px]">08</span></div>
+            <div class="nav-item" data-tab="tab-ai" onclick="switchTab('tab-ai')"><span id="nav-09">AI Regimes &amp; News NLP</span><span class="nav-num num-tabular text-[11px]">09</span></div>
+          </div>
+        </div>
+
+        <div>
+          <div id="cat-5" class="px-2.5 mb-1 text-[11px] font-semibold text-[#F59E0B]">Order Flow &amp; Macro</div>
+          <div class="space-y-0.5">
+            <div class="nav-item" data-tab="tab-orderflow" onclick="switchTab('tab-orderflow')"><span id="nav-10">Order Flow &amp; Long/Short</span><span class="nav-num num-tabular text-[11px]">10</span></div>
+            <div class="nav-item" data-tab="tab-technical" onclick="switchTab('tab-technical')"><span id="nav-11">Technical &amp; Fibonacci</span><span class="nav-num num-tabular text-[11px]">11</span></div>
+            <div class="nav-item" data-tab="tab-macro" onclick="switchTab('tab-macro')"><span id="nav-12">Global Macro &amp; Bulletins</span><span class="nav-num num-tabular text-[11px]">12</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-white/[0.07] text-xs px-2.5 flex justify-between text-[#94A3B8]">
+        <span id="lbl-rf-side">10Y Risk-Free</span>
+        <span id="sidebar-rf-display" class="num-tabular text-[#F59E0B] font-semibold">4.20%</span>
+      </div>
+    </aside>
+
+    <!-- Main Full-Width Analytical Stage -->
+    <main class="flex-1 min-w-0 overflow-y-auto p-5 sm:p-6 space-y-5 relative">
+      <div id="global-loader" class="hidden fixed top-24 left-0 lg:left-60 right-0 h-0.5 bg-slate-900 z-50 overflow-hidden">
+        <div class="h-full bg-gradient-to-r from-[#10B981] via-[#F59E0B] to-[#38BDF8] w-full animate-pulse"></div>
+      </div>
+
+      <!-- PERSISTENT CORPORATE DOSSIER BANNER -->
+      <div class="surface-card p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 id="dos-name" class="text-lg sm:text-xl font-bold text-white">Apple Inc.</h2>
+              <span id="dos-ticker" class="num-tabular text-xs font-semibold px-2.5 py-0.5 rounded-md bg-[#10B981]/15 text-[#10B981]">AAPL</span>
+              <span id="dos-country" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-white/[0.06] text-slate-200">United States</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs text-[#94A3B8]">
+              <span id="dos-sector">Technology · Consumer Electronics</span>
+              <span>•</span>
+              <span id="dos-exchange">NASDAQ · USD</span>
+              <span>•</span>
+              <span>Market Cap: <b id="dos-mcap" class="num-tabular text-slate-200 font-medium">--</b></span>
+              <button onclick="toggleSummaryExpand()" class="text-[#38BDF8] hover:underline ml-1 cursor-pointer">Company Profile</button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-5">
+            <div class="hidden md:block w-44 space-y-1">
+              <div class="flex justify-between text-[11px] text-[#94A3B8]">
+                <span>52W Range</span>
+                <span class="num-tabular"><span id="dos-52low">--</span> – <span id="dos-52high">--</span></span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-white/10 relative">
+                <div id="dos-52marker" class="w-2.5 h-2.5 rounded-full bg-[#10B981] border-2 border-[#07090E] absolute -top-0.5 -ml-1 transition-all" style="left: 50%"></div>
+              </div>
+            </div>
+
+            <div class="text-right">
+              <div id="dos-price" class="num-tabular text-xl font-bold text-white">--</div>
+              <div id="dos-chg" class="num-tabular text-xs font-semibold text-[#10B981]">--</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="dossier-summary-box" class="hidden pt-2.5 border-t border-white/[0.07] text-xs text-[#94A3B8] leading-relaxed">
+          <span id="dos-summary-text"></span>
+        </div>
+
+        <div class="pt-2.5 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-2">
+          <span id="ws-active-module-title" class="text-xs font-semibold text-[#38BDF8]">01 · Forensic &amp; DCF</span>
+          <button id="btn-toggle-insight" onclick="toggleInsightPanel()"
+                  class="px-3 py-1 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs text-slate-300 cursor-pointer transition">
+            Executive Insight &amp; Pros/Cons
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 01: FORENSIC & DCF -->
+      <section id="tab-fundamental" class="tab-pane space-y-4">
+        <div class="flex flex-wrap items-center justify-end gap-2 text-xs">
+          <label class="flex items-center gap-1.5 bg-[#0D111A] border border-white/10 rounded-xl px-3 py-1.5">
+            <span class="text-[#94A3B8]">5Y FCF Growth %</span>
+            <input id="dcf-growth" type="number" value="8.0" step="0.5" class="w-14 bg-transparent num-tabular text-[#F59E0B] font-semibold text-right focus:outline-none">
+          </label>
+          <label class="flex items-center gap-1.5 bg-[#0D111A] border border-white/10 rounded-xl px-3 py-1.5">
+            <span class="text-[#94A3B8]">Terminal g %</span>
+            <input id="dcf-term" type="number" value="2.5" step="0.25" class="w-12 bg-transparent num-tabular text-[#F59E0B] font-semibold text-right focus:outline-none">
+          </label>
+          <button onclick="loadFundamental()" class="px-4 py-1.5 rounded-xl bg-[#10B981] text-slate-950 font-semibold cursor-pointer hover:brightness-110 transition">Run DCF</button>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8] flex justify-between"><span>Current Ratio</span><span class="info-badge" data-tip="Current Assets / Current Liabilities. Above 1.50x indicates strong short-term liquidity.">i</span></div><div id="kpi-cr" class="num-tabular text-lg font-bold text-white mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8] flex justify-between"><span>ROE</span><span class="info-badge" data-tip="Net Income / Shareholders' Equity. Measures capital compounding efficiency.">i</span></div><div id="kpi-roe" class="num-tabular text-lg font-bold text-[#10B981] mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8] flex justify-between"><span>ROA</span><span class="info-badge" data-tip="Net Income / Total Assets. Measures unlevered operational asset efficiency.">i</span></div><div id="kpi-roa" class="num-tabular text-lg font-bold text-[#38BDF8] mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8] flex justify-between"><span>Debt / Equity</span><span class="info-badge" data-tip="Total Financial Debt / Shareholders' Equity. Tracks balance-sheet leverage.">i</span></div><div id="kpi-de" class="num-tabular text-lg font-bold text-white mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8] flex justify-between"><span>Altman Z-Score</span><span class="info-badge" data-tip=">2.99 Safe Zone, 1.81–2.99 Grey Zone, <1.81 Financial Distress Zone.">i</span></div><div id="kpi-z" class="num-tabular text-lg font-bold text-[#F59E0B] mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8] flex justify-between"><span>DCF Fair Value</span><span class="info-badge" data-tip="Intrinsic per-share value discounted at WACC.">i</span></div><div id="kpi-dcf" class="num-tabular text-lg font-bold text-[#10B981] mt-1.5">--</div></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="surface-card p-4 lg:col-span-2">
+            <div class="text-xs font-semibold text-slate-300 mb-2">1-Year Price Trajectory</div>
+            <div id="chart-price-1y" class="h-64"></div>
+          </div>
+          <div class="surface-card p-4 space-y-2.5">
+            <div class="text-xs font-semibold text-slate-300">Forensic Accounting &amp; DuPont ROE</div>
+            <div class="p-3 rounded-xl bg-[#07090E] border border-white/[0.06] flex justify-between items-center">
+              <span class="text-xs text-[#94A3B8]">Piotroski F-Score (0–9)</span>
+              <span id="f-score-val" class="num-tabular text-sm font-semibold text-[#38BDF8]">--</span>
+            </div>
+            <div class="p-3 rounded-xl bg-[#07090E] border border-white/[0.06] flex justify-between items-center">
+              <span class="text-xs text-[#94A3B8]">Beneish M-Score</span>
+              <span id="m-score-val" class="num-tabular text-xs font-semibold text-[#10B981]">--</span>
+            </div>
+            <div id="dupont-list" class="space-y-1 text-xs pt-1"></div>
+          </div>
+        </div>
+
+        <div class="surface-card p-4">
+          <div class="text-xs font-semibold text-slate-300 mb-2">DCF Sensitivity Matrix (WACC vs. Terminal Growth Rate)</div>
+          <div id="dcf-matrix-container" class="overflow-x-auto"></div>
+        </div>
+      </section>
+
+      <!-- TAB 02: MERTON CREDIT RISK -->
+      <section id="tab-credit" class="tab-pane hidden space-y-4">
+        <div class="grid grid-cols-2 xl:grid-cols-4 gap-3.5">
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Implied Asset Value (V₀)</div><div id="m-v0" class="num-tabular text-lg font-bold text-white mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Distance-to-Default (DD)</div><div id="m-dd" class="num-tabular text-lg font-bold text-[#38BDF8] mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">1-Year Default Prob (PD)</div><div id="m-pd" class="num-tabular text-lg font-bold text-[#F43F5E] mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Synthetic Credit Rating</div><div id="m-rating" class="text-sm font-bold text-[#10B981] mt-1.5">--</div></div>
+        </div>
+        <div class="surface-card p-4"><div id="chart-merton" class="h-80"></div></div>
+      </section>
+
+      <!-- TAB 03: STOCHASTIC JUMP-DIFFUSION & VAR -->
+      <section id="tab-stochastic" class="tab-pane hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-end gap-2 text-xs">
+          <select id="stoch-model" class="bg-[#0D111A] border border-white/10 rounded-xl px-3 py-1.5 text-white">
+            <option value="Merton Jump-Diffusion">Merton Jump-Diffusion</option>
+            <option value="Geometric Brownian Motion (GBM)">Geometric Brownian Motion</option>
+          </select>
+          <select id="stoch-conf" class="bg-[#0D111A] border border-white/10 rounded-xl px-3 py-1.5 text-white">
+            <option value="99">99% Confidence</option>
+            <option value="95">95% Confidence</option>
+          </select>
+          <button onclick="loadStochastic()" class="px-4 py-1.5 rounded-xl bg-[#10B981] text-slate-950 font-semibold cursor-pointer">Simulate</button>
+        </div>
+        <div class="grid grid-cols-2 xl:grid-cols-4 gap-3.5">
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">EWMA Volatility (λ=0.94)</div><div id="s-ewma" class="num-tabular text-lg font-bold text-[#38BDF8] mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Monte Carlo VaR</div><div id="s-var" class="num-tabular text-lg font-bold text-[#F43F5E] mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Expected Shortfall (CVaR)</div><div id="s-cvar" class="num-tabular text-lg font-bold text-[#F59E0B] mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Cornish-Fisher VaR</div><div id="s-cfvar" class="num-tabular text-lg font-bold text-white mt-1.5">--</div></div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="surface-card p-4 lg:col-span-2"><div id="chart-mc-paths" class="h-72"></div></div>
+          <div class="surface-card p-4"><div id="chart-mc-hist" class="h-72"></div></div>
+        </div>
+        <div class="surface-card p-4">
+          <div class="text-xs font-semibold text-slate-300 mb-2">Historical Macro Crisis Stress Tests ($100,000 Notional)</div>
+          <div id="stress-table" class="overflow-x-auto"></div>
+        </div>
+      </section>
+
+      <!-- TAB 04: 3D VOL SURFACE & EXOTICS -->
+      <section id="tab-derivatives" class="tab-pane hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-end gap-2 text-xs">
+          <label class="flex items-center gap-1.5 bg-[#0D111A] border border-white/10 rounded-xl px-3 py-1.5">
+            <span class="text-[#94A3B8]">Strike %</span>
+            <input id="opt-strike" type="number" value="100" step="5" class="w-12 bg-transparent num-tabular text-[#F59E0B] font-semibold text-right focus:outline-none">
+          </label>
+          <label class="flex items-center gap-1.5 bg-[#0D111A] border border-white/10 rounded-xl px-3 py-1.5">
+            <span class="text-[#94A3B8]">Barrier %</span>
+            <input id="opt-barrier" type="number" value="80" step="5" class="w-12 bg-transparent num-tabular text-[#F59E0B] font-semibold text-right focus:outline-none">
+          </label>
+          <button onclick="loadDerivatives()" class="px-4 py-1.5 rounded-xl bg-[#10B981] text-slate-950 font-semibold cursor-pointer">Price Options</button>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">BS Call Price</div><div id="d-call" class="num-tabular text-lg font-bold text-white mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Delta (Δ)</div><div id="d-delta" class="num-tabular text-lg font-bold text-[#38BDF8] mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Gamma (Γ)</div><div id="d-gamma" class="num-tabular text-lg font-bold text-slate-200 mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Vega (ν / 1%)</div><div id="d-vega" class="num-tabular text-lg font-bold text-[#10B981] mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Asian Call (MC)</div><div id="d-asian" class="num-tabular text-lg font-bold text-[#F59E0B] mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Barrier Call (MC)</div><div id="d-barrier" class="num-tabular text-lg font-bold text-[#F43F5E] mt-1.5">--</div></div>
+        </div>
+        <div class="surface-card p-4"><div id="chart-vol-surface" class="h-[430px]"></div></div>
+      </section>
+
+      <!-- TAB 05: PORTFOLIO & CAPM -->
+      <section id="tab-portfolio" class="tab-pane hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-end gap-2 text-xs">
+          <input id="port-tickers" type="text" value="AAPL, MSFT, NVDA, SAP.DE, ALV.DE, JPM"
+                 class="w-64 sm:w-80 bg-[#0D111A] border border-white/10 rounded-xl px-3.5 py-1.5 text-white">
+          <button onclick="loadPortfolio()" class="px-4 py-1.5 rounded-xl bg-[#10B981] text-slate-950 font-semibold cursor-pointer">Optimize</button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Maximum Sharpe Portfolio</div><div id="p-sharpe" class="num-tabular text-sm font-bold text-[#10B981] mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Global Min Variance (GMV)</div><div id="p-gmv" class="num-tabular text-sm font-bold text-[#38BDF8] mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Risk Parity (ERC)</div><div id="p-erc" class="num-tabular text-sm font-bold text-[#F59E0B] mt-1.5">--</div></div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="surface-card p-4 lg:col-span-2"><div id="chart-frontier" class="h-72"></div></div>
+          <div class="surface-card p-4"><div id="chart-corr" class="h-72"></div></div>
+        </div>
+        <div class="surface-card p-4"><div id="port-weights-table" class="overflow-x-auto"></div></div>
+      </section>
+
+      <!-- TAB 06: ALGO BACKTEST & ML -->
+      <section id="tab-backtest" class="tab-pane hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-end gap-2 text-xs">
+          <select id="bt-strategy" class="bg-[#0D111A] border border-white/10 rounded-xl px-3 py-1.5 text-white">
+            <option value="Dual SMA Trend Following">Dual SMA Trend Following</option>
+            <option value="RSI Mean-Reversion">RSI Mean-Reversion</option>
+            <option value="MACD Momentum Crossover">MACD Momentum Crossover</option>
+          </select>
+          <button onclick="loadBacktest()" class="px-4 py-1.5 rounded-xl bg-[#10B981] text-slate-950 font-semibold cursor-pointer">Run Backtest</button>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-3.5">
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Strategy Return</div><div id="bt-ret" class="num-tabular text-lg font-bold text-[#10B981] mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Annualized CAGR</div><div id="bt-cagr" class="num-tabular text-lg font-bold text-[#38BDF8] mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Sharpe Ratio</div><div id="bt-sharpe" class="num-tabular text-lg font-bold text-white mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Sortino Ratio</div><div id="bt-sortino" class="num-tabular text-lg font-bold text-slate-200 mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Max Drawdown</div><div id="bt-dd" class="num-tabular text-lg font-bold text-[#F43F5E] mt-1.5">--</div></div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="surface-card p-4"><div id="chart-bt-equity" class="h-72"></div></div>
+          <div class="surface-card p-4"><div id="chart-ridge-fc" class="h-72"></div></div>
+        </div>
+      </section>
+
+      <!-- TAB 07: GLOBAL SCREENER -->
+      <section id="tab-screener" class="tab-pane hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-end gap-2 text-xs">
+          <select id="scr-universe" class="bg-[#0D111A] border border-white/10 rounded-xl px-3 py-1.5 text-white">
+            <option value="DAX 40 (Germany Blue-Chip)">DAX 40 (Germany Blue-Chip)</option>
+            <option value="MDAX (Germany Mid-Cap)">MDAX (Germany Mid-Cap)</option>
+            <option value="EURO STOXX 50 (Eurozone)">EURO STOXX 50 (Eurozone)</option>
+            <option value="NASDAQ 100 (US Tech & Growth)">NASDAQ 100 (US Tech &amp; Growth)</option>
+            <option value="S&P 500 Core (US Large-Cap)">S&amp;P 500 Core (120 Leaders)</option>
+            <option value="S&P 500 Full Live (500+ Stocks)">S&amp;P 500 Full Live (500+ Stocks)</option>
+          </select>
+          <select id="scr-mode" class="bg-[#0D111A] border border-white/10 rounded-xl px-3 py-1.5 text-white">
+            <option value="false">Fast Vectorized Scan (~5s)</option>
+            <option value="true">Full Multi-Factor Quant + Fundamentals</option>
+          </select>
+          <button onclick="loadScreener()" class="px-4 py-1.5 rounded-xl bg-[#10B981] text-slate-950 font-semibold cursor-pointer">Scan Universe</button>
+        </div>
+        <div class="surface-card p-4">
+          <div id="screener-table" class="overflow-x-auto max-h-[500px]">
+            <div class="text-xs text-[#94A3B8] py-8 text-center">Select an equity index and click <b>Scan Universe</b>. Click any row to load its full corporate dossier.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 08: QUANTUM QUBO & NETWORK -->
+      <section id="tab-quantum" class="tab-pane hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-end gap-2 text-xs">
+          <label class="flex items-center gap-1.5 bg-[#0D111A] border border-white/10 rounded-xl px-3 py-1.5">
+            <span class="text-[#94A3B8]">Shock Origin</span>
+            <input id="q-origin" type="text" value="NVDA" class="w-16 bg-transparent text-[#F43F5E] font-semibold uppercase focus:outline-none">
+          </label>
+          <label class="flex items-center gap-1.5 bg-[#0D111A] border border-white/10 rounded-xl px-3 py-1.5">
+            <span class="text-[#94A3B8]">Target K</span>
+            <input id="q-k" type="number" value="4" min="2" max="8" class="w-10 bg-transparent num-tabular text-[#F59E0B] font-semibold text-right focus:outline-none">
+          </label>
+          <button onclick="loadQuantum()" class="px-4 py-1.5 rounded-xl bg-[#10B981] text-slate-950 font-semibold cursor-pointer">Solve QUBO</button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Quantum Optimal Subset</div><div id="q-subset" class="text-sm font-bold text-[#10B981] mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Quantum Subset Sharpe</div><div id="q-sharpe" class="num-tabular text-lg font-bold text-[#38BDF8] mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Systemic Contagion Loss</div><div id="q-loss" class="num-tabular text-lg font-bold text-[#F43F5E] mt-1.5">--</div></div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="surface-card p-4 lg:col-span-2"><div id="chart-network" class="h-72"></div></div>
+          <div class="surface-card p-4"><div id="chart-anneal" class="h-72"></div></div>
+        </div>
+      </section>
+
+      <!-- TAB 09: AI REGIMES & NEWS NLP -->
+      <section id="tab-ai" class="tab-pane hidden space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Detected Market Regime</div><div id="ai-regime" class="text-sm font-bold text-[#38BDF8] mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Crisis Regime Probability</div><div id="ai-crisis" class="num-tabular text-lg font-bold text-[#F43F5E] mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">News NLP Sentiment Score</div><div id="ai-sent" class="num-tabular text-lg font-bold text-[#10B981] mt-1.5">--</div></div>
+        </div>
+        <div class="surface-card p-4"><div id="chart-regimes" class="h-72"></div></div>
+        <div class="surface-card p-4">
+          <div class="text-xs font-semibold text-slate-300 mb-2">Live Equity Headlines &amp; NLP Sentiment Scoring</div>
+          <div id="news-feed-list" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- TAB 10: ORDER FLOW, VOLUME & LIQUIDITY LADDER -->
+      <section id="tab-orderflow" class="tab-pane hidden space-y-4">
+        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Long (Buyer) Ratio</div><div id="of-long" class="num-tabular text-lg font-bold text-[#10B981] mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Short (Seller) Ratio</div><div id="of-short" class="num-tabular text-lg font-bold text-[#F43F5E] mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Relative Volume (RVOL)</div><div id="of-rvol" class="num-tabular text-lg font-bold text-[#F59E0B] mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Money Flow Index (14)</div><div id="of-mfi" class="num-tabular text-lg font-bold text-[#38BDF8] mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Volume POC Level</div><div id="of-poc" class="num-tabular text-lg font-bold text-white mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Options Call / Put Vol</div><div id="of-opt" class="num-tabular text-xs font-bold text-slate-200 mt-2">--</div></div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="surface-card p-4"><div id="chart-of-delta" class="h-72"></div></div>
+          <div class="surface-card p-4"><div id="chart-of-vpvr" class="h-72"></div></div>
+          <div class="surface-card p-4">
+            <div class="text-xs font-semibold text-slate-300 mb-2">Institutional Volume Liquidity Ladder</div>
+            <div id="of-liquidity-ladder" class="space-y-1"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 11: TECHNICAL CONFLUENCE & FIBONACCI -->
+      <section id="tab-technical" class="tab-pane hidden space-y-4">
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-3.5">
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Technical Score</div><div id="tc-score" class="num-tabular text-lg font-bold text-[#10B981] mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">RSI (14-Day)</div><div id="tc-rsi" class="num-tabular text-lg font-bold text-[#38BDF8] mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">ATR Volatility (14D)</div><div id="tc-atr" class="num-tabular text-lg font-bold text-[#F59E0B] mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Key Support (Fib 61.8%)</div><div id="tc-sup" class="num-tabular text-lg font-bold text-[#10B981] mt-1.5">--</div></div>
+          <div class="surface-card p-4"><div class="text-xs text-[#94A3B8]">Key Resistance (6M High)</div><div id="tc-res" class="num-tabular text-lg font-bold text-[#F43F5E] mt-1.5">--</div></div>
+        </div>
+        <div class="surface-card p-4">
+          <div id="chart-candlestick" class="h-[440px]"></div>
+        </div>
+      </section>
+
+      <!-- TAB 12: GLOBAL MACRO & BULLETINS -->
+      <section id="tab-macro" class="tab-pane hidden space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="surface-card p-4 space-y-3">
+            <div id="lbl-macro-bul-hdr" class="text-xs font-semibold text-[#F59E0B]">Global &amp; European Economic Bulletins (Fed, ECB, DAX, VIX)</div>
+            <div id="macro-bulletins-list" class="space-y-2.5"></div>
+          </div>
+          <div class="surface-card p-4 space-y-3">
+            <div id="lbl-macro-beta-hdr" class="text-xs font-semibold text-[#38BDF8]">Asset Macro Factor Sensitivities (Betas) &amp; Global News</div>
+            <div id="macro-betas-table"></div>
+            <div id="macro-live-news" class="space-y-2 pt-2"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- EXECUTIVE INSIGHT, PROS/CONS & REGULATORY DISCLAIMER -->
+      <div id="verdict-panel" class="surface-card p-4 sm:p-5 border-l-4 border-l-[#38BDF8] space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="v-banner-tag" class="text-xs font-semibold text-[#F59E0B]">Executive Insight &amp; Equity Assessment</span>
+            <span id="v-status-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#10B981]/15 text-[#10B981]">READY</span>
+          </div>
+          <span class="text-xs text-[#94A3B8]"><span id="v-active-lbl">Active Symbol</span>: <b id="v-ticker-label" class="num-tabular text-white">AAPL</b></span>
+        </div>
+
+        <p id="v-what-it-does" class="text-xs text-slate-300 leading-relaxed"></p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div class="p-3.5 rounded-xl bg-[#10B981]/[0.05] border border-[#10B981]/20">
+            <div id="v-pros-title" class="font-semibold text-[#10B981] mb-1.5">Strengths &amp; Catalysts (Pros)</div>
+            <ul id="v-pros-list" class="space-y-1 text-slate-200 list-disc list-inside"></ul>
+          </div>
+          <div class="p-3.5 rounded-xl bg-[#F43F5E]/[0.05] border border-[#F43F5E]/20">
+            <div id="v-cons-title" class="font-semibold text-[#F43F5E] mb-1.5">Risks &amp; Headwinds (Cons)</div>
+            <ul id="v-cons-list" class="space-y-1 text-slate-200 list-disc list-inside"></ul>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-[#07090E] border border-white/[0.06]">
+            <span id="v-buyer-lbl" class="font-semibold text-[#10B981]">Buyer (Long) Perspective: </span>
+            <span id="v-buyer-view" class="text-slate-300"></span>
+          </div>
+          <div class="p-3 rounded-xl bg-[#07090E] border border-white/[0.06]">
+            <span id="v-seller-lbl" class="font-semibold text-[#F43F5E]">Seller (Short) Perspective: </span>
+            <span id="v-seller-view" class="text-slate-300"></span>
+          </div>
+        </div>
+
+        <div id="v-disclaimer" class="text-[11px] text-[#64748B] border-t border-white/[0.06] pt-2 leading-relaxed"></div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- 4. SEARCHABLE BILINGUAL GLOSSARY DRAWER -->
+  <div id="help-drawer" class="hidden fixed inset-y-0 right-0 w-full sm:w-[440px] bg-[#0B0F17]/98 border-l border-white/10 p-5 z-50 flex flex-col backdrop-blur-2xl shadow-2xl">
+    <div class="flex items-center justify-between pb-3.5 border-b border-white/10 shrink-0">
+      <div>
+        <h3 id="gl-drawer-title" class="font-semibold text-sm text-white">Quantitative Glossary &amp; Guide</h3>
+        <p id="gl-drawer-sub" class="text-xs text-[#94A3B8]">Institutional metrics &amp; keyboard shortcuts (Ctrl+K)</p>
+      </div>
+      <button onclick="toggleHelpDrawer()" class="p-1.5 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer">&times;</button>
+    </div>
+    <div class="my-3 shrink-0">
+      <input id="glossary-search" type="text" oninput="filterGlossary(this.value)"
+             placeholder="Search metric (e.g. Long, Short, POC, RVOL, WACC, VaR)..."
+             class="w-full bg-[#07090E] border border-white/10 focus:border-[#F59E0B] rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none" />
+    </div>
+    <div id="glossary-list" class="flex-1 overflow-y-auto space-y-2 pr-1 text-xs"></div>
+  </div>
+
+  <!-- MODULAR APPLICATION SCRIPTS -->
+  <script src="/static/i18n.js"></script>
+  <script src="/static/charts.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

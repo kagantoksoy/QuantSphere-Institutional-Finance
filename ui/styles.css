@@ -1,0 +1,266 @@
+:root {
+  --bg-canvas: #07090E;
+  --bg-elevated: #0D111A;
+  --bg-card: #111622;
+  --bg-card-hover: #161D2C;
+  --border-hairline: rgba(255, 255, 255, 0.075);
+  --border-hover: rgba(255, 255, 255, 0.16);
+  --emerald: #10B981;
+  --rose: #F43F5E;
+  --amber: #F59E0B;
+  --sky: #38BDF8;
+  --text-primary: #F8FAFC;
+  --text-secondary: #94A3B8;
+  --text-muted: #64748B;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  letter-spacing: -0.011em;
+  overflow: hidden;
+  height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, .display-heading {
+  letter-spacing: -0.026em;
+}
+
+/* Native frameless window drag region on dark top bar */
+.app-drag-bar {
+  -webkit-app-region: drag;
+}
+
+.app-drag-bar button,
+.app-drag-bar input,
+.app-drag-bar a,
+.no-drag {
+  -webkit-app-region: no-drag;
+}
+
+/* Reserved strictly for prices, percentages, and tabular numbers */
+.num-tabular {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* Serene Radial Ambient Backdrop */
+.hero-canvas {
+  background:
+    radial-gradient(ellipse 70% 42% at 50% -8%, rgba(16, 185, 129, 0.08), transparent 72%),
+    radial-gradient(ellipse 50% 35% at 85% 5%, rgba(56, 189, 248, 0.06), transparent 65%),
+    var(--bg-canvas);
+}
+
+/* Refined Glass Surface Card */
+.surface-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  border-radius: 14px;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.surface-card:hover {
+  border-color: var(--border-hover);
+}
+
+.equity-spot-card {
+  background: linear-gradient(180deg, rgba(22, 29, 44, 0.65) 0%, rgba(14, 19, 30, 0.92) 100%);
+  border: 1px solid var(--border-hairline);
+  border-radius: 14px;
+  padding: 16px 18px;
+  cursor: pointer;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.equity-spot-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(16, 185, 129, 0.42);
+  background: linear-gradient(180deg, rgba(27, 36, 54, 0.85) 0%, rgba(17, 23, 36, 0.98) 100%);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38);
+}
+
+.desk-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  border-radius: 14px;
+  padding: 18px 20px;
+  cursor: pointer;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.desk-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(56, 189, 248, 0.42);
+  background: var(--bg-card-hover);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38);
+}
+
+/* Clean Category Filter Pills */
+.cat-pill {
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-hairline);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.cat-pill:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.cat-pill.active-pill {
+  color: #052E16;
+  background: var(--emerald);
+  border-color: var(--emerald);
+  font-weight: 600;
+}
+
+/* Workspace Left Navigation */
+.nav-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-radius: 9px;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: 0.80rem;
+  font-weight: 500;
+  border: 1px solid transparent;
+  transition: all 0.15s ease;
+}
+
+.nav-item:hover {
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--text-primary);
+}
+
+.nav-item.active {
+  background: rgba(16, 185, 129, 0.11);
+  color: #FFFFFF;
+  border-color: rgba(16, 185, 129, 0.32);
+  font-weight: 600;
+}
+
+.nav-item.active .nav-num {
+  color: var(--emerald);
+  font-weight: 600;
+}
+
+/* Liquidity Ladder Rows */
+.ob-row {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.ob-bar-ask {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  background: rgba(244, 63, 94, 0.15);
+  pointer-events: none;
+}
+
+.ob-bar-bid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  background: rgba(16, 185, 129, 0.15);
+  pointer-events: none;
+}
+
+/* Info Badge & Floating Tooltip */
+.info-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  cursor: help;
+}
+
+.info-badge:hover {
+  color: var(--amber);
+  border-color: rgba(245, 158, 11, 0.5);
+}
+
+#global-tooltip {
+  position: fixed;
+  z-index: 10000;
+  max-width: 315px;
+  background: #141B29;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.85);
+  color: var(--text-primary);
+  font-size: 0.76rem;
+  line-height: 1.5;
+  padding: 10px 13px;
+  border-radius: 10px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+@media (max-width: 1024px) {
+  #sidebar-rail {
+    position: fixed;
+    top: 3.5rem;
+    bottom: 0;
+    left: 0;
+    z-index: 45;
+    transform: translateX(-100%);
+    transition: transform 0.22s ease;
+    box-shadow: 24px 0 55px rgba(0, 0, 0, 0.92);
+  }
+  #sidebar-rail.open-drawer {
+    transform: translateX(0);
+  }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 99px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.45);
+}
